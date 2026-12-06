@@ -11,7 +11,10 @@ function element(tag, cls, content) {
 }
 function draw(row) {
   const article = element("article", "poem-card");
-  const label = element("span", "tiny-label", "Found on the internet");
+  article.id=row.id;
+  const label = element("a", "tiny-label", "Permalink ↗");
+  label.href="#"+row.id;
+  const rights=element("details");rights.append(element("summary",null,"Source and rights"),element("p",null,row.rightsNote));
   const quote = element("blockquote");
   row.lines.forEach((line, index) => {
     if (index) quote.append(document.createElement("br"));
@@ -38,7 +41,8 @@ function draw(row) {
   const share = element("button", "share", "Share");
   share.type = "button";
   share.addEventListener("click", async () => {
-    const text = row.lines.join("\n") + "\n\nSource: " + row.sourceUrl;
+    const url=new URL(location.href);url.search="";url.hash=row.id;
+    const text = row.lines.join("\n")+"\n\n"+row.sourceTitle+"\n"+url.href;
     if (navigator.share) {
       try { await navigator.share({ title: "Accidental Haiku", text }); return; }
       catch (e) { if (e && e.name === "AbortError") return; }
@@ -49,7 +53,7 @@ function draw(row) {
   footer.append(source, share);
   article.append(label, quote, src);
   if (metadata) article.append(metadata);
-  article.append(footer);
+  article.append(footer,rights);
   return article;
 }
 async function load() {
@@ -64,12 +68,17 @@ async function load() {
       seen.add(row.id);
       return true;
     });
-    unique.forEach(row => output.append(draw(row)));
-    count.textContent = unique.length + (unique.length === 1 ? " discovery" : " discoveries");
-    if (unique.length === 0) {
-      status.hidden = false;
-      status.textContent = "The gallery is being prepared. No reader submissions have been published yet; the sample below shows the intended presentation.";
+    const search=document.querySelector("#search");
+    function render(){
+      const term=search.value.trim().toLowerCase();
+      const shown=unique.filter(row=>[...row.lines,row.sourceTitle].join(" ").toLowerCase().includes(term));
+      output.replaceChildren(...shown.map(draw));
+      count.textContent=shown.length+" of "+unique.length+" discoveries";
+      status.hidden=shown.length>0;
+      status.textContent=unique.length?"No matching discoveries.":"The collection is being prepared.";
     }
+    search.disabled=!unique.length;search.addEventListener("input",render);render();
+    document.getElementById(location.hash.slice(1))?.scrollIntoView();
   } catch {
     count.textContent = "Unavailable";
     status.hidden = false;

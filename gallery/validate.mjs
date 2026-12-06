@@ -7,12 +7,14 @@ const seen = new Set();
 for (const row of rows) {
   assert.ok(validEntry(row), "invalid public entry: " + String(row.id));
   assert.ok(!seen.has(row.id), "duplicate slug");
-  seen.add(row.id);
+  const identity=row.lines.join(" ").toLowerCase();
+  assert.ok(!seen.has(identity),"duplicate poem");
+  seen.add(identity);seen.add(row.id);
 }
 const root = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 assert.ok(root.includes("privacy policy"), "root Chrome Web Store privacy policy must remain");
 const gallery = readFileSync(new URL("./index.html", import.meta.url), "utf8");
-assert.ok(gallery.includes("Reader discoveries") && gallery.includes("not a user submission"));
+assert.ok(gallery.includes("selected for this opening edition") && gallery.includes('id="gallery"') && gallery.includes('id="search"'));
 const js = readFileSync(new URL("./gallery.js", import.meta.url), "utf8");
 assert.ok(js.includes("createTextNode") && js.includes("textContent"));
 console.log("Gallery checks passed:", rows.length, "approved entries; no collection enabled.");
