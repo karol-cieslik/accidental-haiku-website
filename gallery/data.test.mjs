@@ -45,3 +45,7 @@ test("enforces rights note and limited poem structure", () => {
   assert.equal(validEntry({ ...source, lines: ["only one line"] }), false);
   assert.equal(validEntry({ ...source, sourceUrl: "https://example.org/?private=yes" }), false);
 });
+
+test("rejects account paths and token-like source addresses",()=>{
+ for(const url of ["https://example.org/inbox/notes","https://example.org/invite/abcdef","http://100.64.1.1/page","https://example.org/0123456789abcdef0123456789abcdef"]) assert.equal(safeSource(url),null);
+});

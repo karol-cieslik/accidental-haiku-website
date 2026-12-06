@@ -13,10 +13,15 @@ export function safeSource(raw) {
     const url = new URL(raw);
     if (!(url.protocol === "https:" || url.protocol === "http:")) return null;
     const host = url.hostname.toLowerCase().replace(/\.$/, "");
+    // A GitHub blob URL identifies an edition by its public commit hash.
+    const pathToCheck = host === "github.com" ? url.pathname.replace(/^(\/[^/]+\/[^/]+\/blob)\/[a-f\d]{40}\//i,"$1/") : url.pathname;
+    if (/^\d+(?:\.\d+){3}$/.test(host) ||
+        /(?:^|\/)(?:tokens?|sessions?|auth|password-reset|invite|shared-secret)(?:\/|$)/i.test(decodeURIComponent(url.pathname)) ||
+        /\/(?:[a-f\d]{32,}|[\w-]{32,}\.[\w-]+\.[\w-]+)(?:\/|$)/i.test(pathToCheck)) return null;
     if (!host.includes(".") || url.username || url.password || url.search || url.hash) return null;
     // Never publish URL metadata from an obvious private network or account app.
     // This is only a safety filter; a moderator must verify public accessibility.
-    if (host.startsWith("[") || host === "localhost" ||
+    if (/\/(?:account|inbox|messages?|billing|private|checkout)(?:\/|$)/i.test(decodeURIComponent(url.pathname)) || host.startsWith("[") || host === "localhost" ||
         /\.(?:localhost|local|internal|lan|test)$/.test(host) ||
         /^(?:127|10|0)\./.test(host) || /^192\.168\./.test(host) ||
         /^169\.254\./.test(host) ||
